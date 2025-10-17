@@ -1,14 +1,28 @@
 import { FC, memo } from 'react';
+import { useDispatch } from '@store';
 import { BurgerConstructorElementUI } from '@ui';
 import { BurgerConstructorElementProps } from './type';
+import { removeIngredient, swapIngredient } from '@slices/constructor';
 
 export const BurgerConstructorElement: FC<BurgerConstructorElementProps> = memo(
   ({ ingredient, index, totalItems }) => {
-    const handleMoveDown = () => {};
+    const dispatch = useDispatch();
 
-    const handleMoveUp = () => {};
+    const handleMoveUp = () => {
+      if (index > 0) {
+        dispatch(swapIngredient({ first: index, second: index - 1 }));
+      }
+    };
 
-    const handleClose = () => {};
+    const handleMoveDown = () => {
+      if (index < totalItems - 1) {
+        dispatch(swapIngredient({ first: index, second: index + 1 }));
+      }
+    };
+
+    const handleClose = () => {
+      dispatch(removeIngredient(ingredient.id));
+    };
 
     return (
       <BurgerConstructorElementUI

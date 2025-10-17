@@ -1,31 +1,25 @@
 import { useState, useRef, useEffect, FC } from 'react';
 import { useInView } from 'react-intersection-observer';
-
-import { TTabMode } from '@utils-types';
+import { TIngredient, TTabMode } from '@utils-types';
 import { BurgerIngredientsUI } from '../ui/burger-ingredients';
+import { useSelector } from '@store';
+import { selectIngredients } from '@slices/ingredients';
 
 export const BurgerIngredients: FC = () => {
-  /** TODO: взять переменные из стора */
-  const buns = [];
-  const mains = [];
-  const sauces = [];
+  const ingredients: TIngredient[] = useSelector(selectIngredients);
+
+  const buns = ingredients.filter((ing: TIngredient) => ing.type === 'bun');
+  const mains = ingredients.filter((ing: TIngredient) => ing.type === 'main');
+  const sauces = ingredients.filter((ing: TIngredient) => ing.type === 'sauce');
 
   const [currentTab, setCurrentTab] = useState<TTabMode>('bun');
   const titleBunRef = useRef<HTMLHeadingElement>(null);
   const titleMainRef = useRef<HTMLHeadingElement>(null);
   const titleSaucesRef = useRef<HTMLHeadingElement>(null);
 
-  const [bunsRef, inViewBuns] = useInView({
-    threshold: 0
-  });
-
-  const [mainsRef, inViewFilling] = useInView({
-    threshold: 0
-  });
-
-  const [saucesRef, inViewSauces] = useInView({
-    threshold: 0
-  });
+  const { ref: bunsRef, inView: inViewBuns } = useInView({ threshold: 0 });
+  const { ref: mainsRef, inView: inViewFilling } = useInView({ threshold: 0 });
+  const { ref: saucesRef, inView: inViewSauces } = useInView({ threshold: 0 });
 
   useEffect(() => {
     if (inViewBuns) {
@@ -46,8 +40,6 @@ export const BurgerIngredients: FC = () => {
     if (tab === 'sauce')
       titleSaucesRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
-
-  return null;
 
   return (
     <BurgerIngredientsUI
