@@ -1,7 +1,8 @@
 import {
   createSlice,
   createAsyncThunk,
-  createSelector
+  createSelector,
+  PayloadAction
 } from '@reduxjs/toolkit';
 import {
   getFeedsApi,
@@ -10,6 +11,8 @@ import {
   getOrdersApi
 } from '@api';
 import { TOrder } from '@utils-types';
+import { RootState } from '../store';
+import { clearBurger } from '@slices/constructor';
 
 type TFeedState = {
   orders: TOrder[];
@@ -31,55 +34,66 @@ const initialState: TFeedState = {
   orderModalData: null
 };
 
-export const createOrderThunk = createAsyncThunk(
-  'feed/createOrder',
-  async (ingredientsIds: string[], { rejectWithValue }) => {
-    try {
-      const res = await orderBurgerApi(ingredientsIds);
-      return res.order;
-    } catch (e: any) {
-      return rejectWithValue(e.message || 'Ошибка оформления заказа');
-    }
-  }
-);
+export const createOrderThunk = createAsyncThunk<
+  TOrder,
+  string[],
+  { rejectValue: string }
+>('feed/createOrder', async (ingredientsIds, { dispatch, rejectWithValue }) => {
+  try {
+    const res = await orderBurgerApi(ingredientsIds);
 
-export const getFeedThunk = createAsyncThunk(
-  'feed/getFeed',
-  async (_, { rejectWithValue }) => {
-    try {
-      const res = await getFeedsApi();
-      return res;
-    } catch (e: any) {
-      return rejectWithValue(e.message || 'Ошибка загрузки ленты заказов');
-    }
-  }
-);
+    dispatch(clearBurger());
 
-export const getMyOrdersThunk = createAsyncThunk(
-  'feed/getMyOrders',
-  async (_, { rejectWithValue }) => {
-    try {
-      const res = await getOrdersApi();
-      return res;
-    } catch (e: any) {
-      return rejectWithValue(
-        e.message || 'Ошибка загрузки заказов пользователя'
-      );
-    }
+    return res.order;
+  } catch (e) {
+    const error = e instanceof Error ? e.message : 'Ошибка оформления заказа';
+    return rejectWithValue(error);
   }
-);
+});
 
-export const getOrderByNumberThunk = createAsyncThunk(
-  'feed/getOrderByNumber',
-  async (number: number, { rejectWithValue }) => {
-    try {
-      const res = await getOrderByNumberApi(number);
-      return res.orders[0];
-    } catch (e: any) {
-      return rejectWithValue(e.message || 'Ошибка загрузки заказа');
-    }
+export const getFeedThunk = createAsyncThunk<
+  { orders: TOrder[]; total: number; totalToday: number },
+  void,
+  { rejectValue: string }
+>('feed/getFeed', async (_, { rejectWithValue }) => {
+  try {
+    const res = await getFeedsApi();
+    return res;
+  } catch (e) {
+    const error =
+      e instanceof Error ? e.message : 'Ошибка загрузки ленты заказов';
+    return rejectWithValue(error);
   }
-);
+});
+
+export const getMyOrdersThunk = createAsyncThunk<
+  TOrder[],
+  void,
+  { rejectValue: string }
+>('feed/getMyOrders', async (_, { rejectWithValue }) => {
+  try {
+    const res = await getOrdersApi();
+    return res;
+  } catch (e) {
+    const error =
+      e instanceof Error ? e.message : 'Ошибка загрузки заказов пользователя';
+    return rejectWithValue(error);
+  }
+});
+
+export const getOrderByNumberThunk = createAsyncThunk<
+  TOrder,
+  number,
+  { rejectValue: string }
+>('feed/getOrderByNumber', async (number, { rejectWithValue }) => {
+  try {
+    const res = await getOrderByNumberApi(number);
+    return res.orders[0];
+  } catch (e) {
+    const error = e instanceof Error ? e.message : 'Ошибка загрузки заказа';
+    return rejectWithValue(error);
+  }
+});
 
 export const feedSlice = createSlice({
   name: 'feed',
@@ -98,51 +112,73 @@ export const feedSlice = createSlice({
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(createOrderThunk.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.orderModalData = action.payload;
-      })
+      .addCase(
+        createOrderThunk.fulfilled,
+        (state, action: PayloadAction<TOrder>) => {
+          state.isLoading = false;
+          state.orderModalData = action.payload;
+        }
+      )
       .addCase(createOrderThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка оформления заказа';
       })
+
       .addCase(getFeedThunk.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(getFeedThunk.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.orders = action.payload.orders;
-        state.total = action.payload.total;
-        state.totalToday = action.payload.totalToday;
-      })
+      .addCase(
+        getFeedThunk.fulfilled,
+        (
+          state,
+          action: PayloadAction<{
+            orders: TOrder[];
+            total: number;
+            totalToday: number;
+          }>
+        ) => {
+          state.isLoading = false;
+          state.orders = action.payload.orders;
+          state.total = action.payload.total;
+          state.totalToday = action.payload.totalToday;
+        }
+      )
       .addCase(getFeedThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка загрузки ленты заказов';
       })
+
       .addCase(getMyOrdersThunk.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(getMyOrdersThunk.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.orders = action.payload;
-      })
+      .addCase(
+        getMyOrdersThunk.fulfilled,
+        (state, action: PayloadAction<TOrder[]>) => {
+          state.isLoading = false;
+          state.orders = action.payload;
+        }
+      )
       .addCase(getMyOrdersThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка загрузки заказов пользователя';
       })
+
       .addCase(getOrderByNumberThunk.pending, (state) => {
         state.isLoading = true;
         state.currentOrder = null;
       })
-      .addCase(getOrderByNumberThunk.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.currentOrder = action.payload;
-      })
+      .addCase(
+        getOrderByNumberThunk.fulfilled,
+        (state, action: PayloadAction<TOrder>) => {
+          state.isLoading = false;
+          state.currentOrder = action.payload;
+        }
+      )
       .addCase(getOrderByNumberThunk.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = action.payload ?? 'Ошибка загрузки заказа';
         state.currentOrder = null;
       });
   }
@@ -150,13 +186,17 @@ export const feedSlice = createSlice({
 
 export const { clearCurrentOrder, clearOrderModal } = feedSlice.actions;
 
-export const selectFeedOrders = (state: any) => state.feed.orders;
+export const selectFeedOrders = (state: RootState) => state.feed.orders;
 export const selectFeedTotals = createSelector(
-  [(state: any) => state.feed.total, (state: any) => state.feed.totalToday],
+  [
+    (state: RootState) => state.feed.total,
+    (state: RootState) => state.feed.totalToday
+  ],
   (total, totalToday) => ({ total, totalToday })
 );
-export const selectFeedLoading = (state: any) => state.feed.isLoading;
-export const selectCurrentOrder = (state: any) => state.feed.currentOrder;
-export const selectOrderModalData = (state: any) => state.feed.orderModalData;
+export const selectFeedLoading = (state: RootState) => state.feed.isLoading;
+export const selectCurrentOrder = (state: RootState) => state.feed.currentOrder;
+export const selectOrderModalData = (state: RootState) =>
+  state.feed.orderModalData;
 
 export default feedSlice.reducer;

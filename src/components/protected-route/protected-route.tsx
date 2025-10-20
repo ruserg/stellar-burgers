@@ -1,4 +1,3 @@
-// src/components/protected-route/protected-route.tsx
 import { Navigate, useLocation } from 'react-router-dom';
 import { useSelector } from '@store';
 import { selectUser, selectIsAuthChecked } from '@slices/user';
@@ -26,7 +25,7 @@ export const ProtectedRoute = ({
   }
 
   if (onlyUnAuth && user) {
-    const from = (location.state as any)?.from?.pathname || '/';
+    const from = (location.state as { from?: Location })?.from?.pathname || '/';
     return <Navigate to={from} replace />;
   }
 

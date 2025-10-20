@@ -10,14 +10,17 @@ export interface ConstructorState {
   error: string | undefined;
 }
 
-export const initialState: ConstructorState = {
-  burger: {
-    bun: null,
-    ingredients: []
-  },
-  isLoading: false,
-  error: undefined
-};
+const savedState = localStorage.getItem('burgerConstructor');
+export const initialState: ConstructorState = savedState
+  ? JSON.parse(savedState)
+  : {
+      burger: {
+        bun: null,
+        ingredients: []
+      },
+      isLoading: false,
+      error: undefined
+    };
 
 export const constructorSlice = createSlice({
   name: 'constructor',
@@ -30,11 +33,11 @@ export const constructorSlice = createSlice({
         } else {
           state.burger.ingredients.push(action.payload);
         }
+        localStorage.setItem('burgerConstructor', JSON.stringify(state));
       },
-      prepare: (ingredient: TIngredient) => {
-        const id = nanoid();
-        return { payload: { ...ingredient, id } };
-      }
+      prepare: (ingredient: TIngredient) => ({
+        payload: { ...ingredient, id: nanoid() }
+      })
     },
     swapIngredient: (
       state,
@@ -44,15 +47,17 @@ export const constructorSlice = createSlice({
       state.burger.ingredients[action.payload.first] =
         state.burger.ingredients[action.payload.second];
       state.burger.ingredients[action.payload.second] = tmp;
+      localStorage.setItem('burgerConstructor', JSON.stringify(state));
     },
     removeIngredient: (state, action: PayloadAction<string>) => {
       state.burger.ingredients = state.burger.ingredients.filter(
         (ing) => ing.id !== action.payload
       );
+      localStorage.setItem('burgerConstructor', JSON.stringify(state));
     },
     clearBurger(state) {
-      state.burger.bun = null;
-      state.burger.ingredients = [];
+      state.burger = { bun: null, ingredients: [] };
+      localStorage.removeItem('burgerConstructor');
     }
   },
   selectors: {

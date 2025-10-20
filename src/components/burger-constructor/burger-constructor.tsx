@@ -9,12 +9,17 @@ import {
   selectFeedLoading
 } from '@slices/feed';
 import { TConstructorIngredient } from '@utils-types';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export const BurgerConstructor: FC = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const { bun, ingredients } = useSelector(
     (state) => state.burgerConstructor.burger
   );
+
   const user = useSelector(selectUser);
   const orderRequest = useSelector(selectFeedLoading);
   const orderModalData = useSelector(selectOrderModalData);
@@ -30,8 +35,9 @@ export const BurgerConstructor: FC = () => {
 
   const onOrderClick = () => {
     if (!bun || orderRequest) return;
+
     if (!user) {
-      window.location.href = '/login';
+      navigate('/login', { state: { from: location } });
       return;
     }
 

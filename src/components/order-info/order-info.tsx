@@ -50,6 +50,8 @@ export const OrderInfo: FC = () => {
 
     return {
       ...orderData,
+      number: orderData.number,
+      status: orderData.status,
       ingredientsInfo,
       date,
       total
