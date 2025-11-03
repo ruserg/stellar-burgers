@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "name": "Space флюоресцентный бургер",
+  "order": {
+    "_id": "64d9b4c8c3f7b9001cfa093e",
+    "status": "done",
+    "name": "Space флюоресцентный бургер",
+    "createdAt": "2023-08-15T10:30:00.000Z",
+    "updatedAt": "2023-08-15T10:30:00.000Z",
+    "number": 12345,
+    "ingredients": [
+      "643d69a5c3f7b9001cfa093d",
+      "643d69a5c3f7b9001cfa0941",
+      "643d69a5c3f7b9001cfa093d"
+    ]
+  }
+}
+
